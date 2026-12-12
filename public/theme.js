@@ -2,7 +2,7 @@
    One file, included in the <head> of every page that has the toggle.
 
    - Runs before the page paints, so a saved choice never flashes white.
-   - Light is the default (the site is paper); dark only when chosen.
+   - Dark is the default; light only when chosen with the toggle.
      The choice is remembered across pages and visits (localStorage).
    - Dark works by overriding the shared --iw-* colour variables that
      work.css, archive.css, about.css and the treatments index all use,
@@ -18,7 +18,7 @@
 
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  if (saved === 'dark') root.setAttribute('data-theme', 'dark');
+  if (saved !== 'light') root.setAttribute('data-theme', 'dark');
 
   var css = [
     /* palette */
