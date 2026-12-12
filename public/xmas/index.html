@@ -121,6 +121,9 @@ button,input{font:inherit;color:inherit}
 .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 16px}
 .chip{height:38px;padding:0 14px;border:1px solid var(--hair);border-radius:999px;background:none;cursor:pointer;font-size:15px}
 .chip[aria-pressed=true]{background:var(--terra);border-color:var(--terra);color:#fff;text-decoration:line-through}
+.chip.fx[aria-pressed=true]{background:var(--uv);border-color:var(--uv);text-decoration:none}
+.cl{width:100%;color:var(--mute);margin-top:6px}
+.fxl{color:var(--uv)}
 .add{margin-top:14px;height:44px;padding:0 18px;border:1px dashed var(--mute);border-radius:999px;background:none;cursor:pointer}
 .capin{display:flex;align-items:baseline;gap:4px;font-weight:700;font-size:clamp(48px,10vw,80px);letter-spacing:-.04em;line-height:1}
 .capin input{border:0;border-bottom:1px solid var(--ink);background:transparent;width:3.2ch;font-weight:700;letter-spacing:-.04em;padding:0}
@@ -218,11 +221,15 @@ function renderPeople(){
   const all = S.people.map(p => p.name.trim()).filter(Boolean);
   $("#people").innerHTML = S.people.map((p,i) => {
     const not = p.not.filter(n => all.some(a => low(a) === low(n)));
-    const chips = openRow === p.id ? `<div class="chips">${all.filter(n => low(n) !== low(p.name)).map(n =>
-      `<button class="chip" type="button" data-chip="${esc(n)}" aria-pressed="${not.some(x => low(x) === low(n))}">${esc(n)}</button>`).join("")}</div>` : "";
+    const fix = p.fix && all.some(a => low(a) === low(p.fix)) ? p.fix : "";
+    const others = all.filter(n => low(n) !== low(p.name));
+    const chips = openRow === p.id ? `<div class="chips"><span class="cl mono">Can't get</span>${others.map(n =>
+      `<button class="chip" type="button" data-chip="${esc(n)}" aria-pressed="${not.some(x => low(x) === low(n))}">${esc(n)}</button>`).join("")}
+      <span class="cl mono">Must get</span>${others.map(n =>
+      `<button class="chip fx" type="button" data-fix="${esc(n)}" aria-pressed="${low(fix) === low(n)}">${esc(n)}</button>`).join("")}</div>` : "";
     return `<div class="p" data-id="${esc(p.id)}">
       <input value="${esc(p.name)}" placeholder="Name" aria-label="Person ${i+1}" autocomplete="off">
-      <button class="nb ${not.length ? "has" : ""}" type="button" data-nb aria-expanded="${openRow === p.id}">${not.length ? esc(not.join(", ")) : "—"}</button>
+      <button class="nb ${not.length ? "has" : ""}" type="button" data-nb aria-expanded="${openRow === p.id}">${fix ? `<span class="fxl">→ ${esc(fix)}</span>` : not.length ? esc(not.join(", ")) : "—"}</button>
       <button class="x" type="button" data-del aria-label="Remove">×</button>
       ${chips}
     </div>`;
@@ -233,7 +240,7 @@ function reset(){ if(S.draw){ S.draw = null; S.sent = {}; renderLinks(); } save(
 $("#people").addEventListener("input", e => {
   const row = e.target.closest(".p"); const p = row && S.people.find(x => x.id === row.dataset.id); if(!p) return;
   const old = p.name; p.name = e.target.value;
-  S.people.forEach(q => q.not = q.not.map(n => low(n) === low(old) ? p.name.trim() : n));
+  S.people.forEach(q => { q.not = q.not.map(n => low(n) === low(old) ? p.name.trim() : n); if(q.fix && low(q.fix) === low(old)) q.fix = p.name.trim(); });
   reset();
 });
 $("#people").addEventListener("change", () => renderPeople());
@@ -242,9 +249,11 @@ $("#people").addEventListener("click", e => {
   if(e.target.closest("[data-nb]")){ openRow = openRow === p.id ? null : p.id; renderPeople(); return; }
   if(e.target.closest("[data-del]")){
     S.people = S.people.filter(x => x.id !== p.id);
-    S.people.forEach(q => q.not = q.not.filter(n => low(n) !== low(p.name)));
+    S.people.forEach(q => { q.not = q.not.filter(n => low(n) !== low(p.name)); if(q.fix && low(q.fix) === low(p.name)) q.fix = ""; });
     renderPeople(); reset(); return;
   }
+  const fx = e.target.closest("[data-fix]");
+  if(fx){ p.fix = low(p.fix) === low(fx.dataset.fix) ? "" : fx.dataset.fix; renderPeople(); reset(); return; }
   const c = e.target.closest("[data-chip]");
   if(c){
     const n = c.dataset.chip;
@@ -262,7 +271,10 @@ capIn.addEventListener("input", () => { S.cap = capIn.value.replace(/[^0-9.]/g, 
 function solve(ppl){
   const n = ppl.length, names = ppl.map(p => p.name.trim());
   const ok = (g,r) => g !== r && !ppl[g].not.some(x => low(x) === low(names[r]));
-  const opts = ppl.map((_,g) => [...Array(n).keys()].filter(r => ok(g,r)));
+  const opts = ppl.map((p,g) => {
+    const f = p.fix ? names.findIndex(x => low(x) === low(p.fix)) : -1;
+    return f >= 0 && f !== g ? [f] : [...Array(n).keys()].filter(r => ok(g,r));
+  });
   const order = [...Array(n).keys()].sort((a,b) => opts[a].length - opts[b].length || Math.random() - .5);
   const used = new Set(), res = {};
   let steps = 0;

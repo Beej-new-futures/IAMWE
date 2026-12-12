@@ -421,6 +421,19 @@
     });
   }
 
+  // Cloudflare Stream clips share the same hidden-until-ready CSS
+  // (.stage-stream iframe { opacity: 0 }) but have no Vimeo listener, so
+  // without this they never fade in and only the poster shows. The Stream
+  // player paints black, not white, so revealing it a beat after the
+  // frame loads is enough; a fallback covers a frame that loaded before
+  // this script ran.
+  const streams = Array.from(document.querySelectorAll('.stage-stream:not([data-vimeo]) iframe'));
+  streams.forEach((f) => {
+    const show = () => f.parentElement.classList.add('is-playing');
+    f.addEventListener('load', () => setTimeout(show, 1200), { once: true });
+    setTimeout(show, 5000);
+  });
+
   // Re-measure whenever any picture's layout box actually changes size —
   // a lazy image arriving, a video embed settling, web fonts reflowing
   // the page. Measuring only at load left the cached geometry stale on
