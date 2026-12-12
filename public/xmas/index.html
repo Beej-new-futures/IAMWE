@@ -213,6 +213,8 @@ const SEED = [
   ["Max",["Becky","Basti"]],["Charlie",["Becky","Basti"]],["Janey",["Becky","Basti"]],
   ["Naomi",["Andrew"]],["Andrew",["Naomi"]],["Fynn",["Andrew","Naomi"]],["Lila",["Andrew","Naomi"]]
 ];
+const KID_CAP = {fynn:"10", lila:"10", milah:"10", esmae:"10"};
+const capFor = p => p.cap || KID_CAP[low(p.name)] || S.cap;
 let S = null;
 try{ S = JSON.parse(localStorage.getItem("ss3") || "null"); }catch(e){}
 if(!S || !Array.isArray(S.people)) S = {people: SEED.map(([name,not]) => ({id:uid(), name, not})), cap:"20", draw:null, sent:{}};
@@ -229,10 +231,10 @@ function renderPeople(){
       `<button class="chip" type="button" data-chip="${esc(n)}" aria-pressed="${not.some(x => low(x) === low(n))}">${esc(n)}</button>`).join("")}
       <span class="cl mono">Must get</span>${others.map(n =>
       `<button class="chip fx" type="button" data-fix="${esc(n)}" aria-pressed="${low(fix) === low(n)}">${esc(n)}</button>`).join("")}
-      <span class="cl mono">Own cap</span><label class="pc">£<input data-pcap inputmode="numeric" value="${esc(p.cap || "")}" placeholder="${esc(S.cap)}" aria-label="Cap for ${esc(p.name)}"></label></div>` : "";
+      <span class="cl mono">Own cap</span><label class="pc">£<input data-pcap inputmode="numeric" value="${esc(p.cap || "")}" placeholder="${esc(KID_CAP[low(p.name)] || S.cap)}" aria-label="Cap for ${esc(p.name)}"></label></div>` : "";
     return `<div class="p" data-id="${esc(p.id)}">
       <input value="${esc(p.name)}" placeholder="Name" aria-label="Person ${i+1}" autocomplete="off">
-      <button class="nb ${not.length ? "has" : ""}" type="button" data-nb aria-expanded="${openRow === p.id}">${fix ? `<span class="fxl">→ ${esc(fix)}</span>` : not.length ? esc(not.join(", ")) : "—"}${p.cap ? ` <span class="fxl">· £${esc(p.cap)}</span>` : ""}</button>
+      <button class="nb ${not.length ? "has" : ""}" type="button" data-nb aria-expanded="${openRow === p.id}">${fix ? `<span class="fxl">→ ${esc(fix)}</span>` : not.length ? esc(not.join(", ")) : "—"}${capFor(p) !== S.cap ? ` <span class="fxl">· £${esc(capFor(p))}</span>` : ""}</button>
       <button class="x" type="button" data-del aria-label="Remove">×</button>
       ${chips}
     </div>`;
@@ -312,11 +314,11 @@ $("#draw").addEventListener("click", () => {
 function linkFor(p){
   const all = S.people.map(q => q.name.trim()).filter(Boolean);
   const same = all.length === SEED.length && SEED.every(([n]) => all.some(a => low(a) === low(n)));
-  const o = {g:p.name.trim(), r:S.draw[p.id], c:p.cap || S.cap};
+  const o = {g:p.name.trim(), r:S.draw[p.id], c:capFor(p)};
   if(!same) o.a = all;
   return BASE + "#ss-" + enc(o);
 }
-const msgFor = p => `🎁 *SECRET SANTA*\n\n*${p.name.trim()}*, it's your spin 👇\n${linkFor(p)}` + ((p.cap || S.cap) ? `\n\n_£${p.cap || S.cap} max · keep it secret_ 🤫` : `\n\n_keep it secret_ 🤫`);
+const msgFor = p => `🎁 *SECRET SANTA*\n\n*${p.name.trim()}*, it's your spin 👇\n${linkFor(p)}` + (capFor(p) ? `\n\n_£${capFor(p)} max · keep it secret_ 🤫` : `\n\n_keep it secret_ 🤫`);
 
 function renderLinks(){
   $("#draw").textContent = S.draw ? "Redraw" : "Draw";
