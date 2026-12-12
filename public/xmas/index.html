@@ -242,7 +242,7 @@ function reset(){ if(S.draw){ S.draw = null; S.sent = {}; renderLinks(); } save(
 
 $("#people").addEventListener("input", e => {
   const row = e.target.closest(".p"); const p = row && S.people.find(x => x.id === row.dataset.id); if(!p) return;
-  if(e.target.matches("[data-pcap]")){ p.cap = e.target.value.replace(/[^0-9.]/g, ""); reset(); return; }
+  if(e.target.matches("[data-pcap]")){ p.cap = e.target.value.replace(/[^0-9.]/g, ""); save(); renderLinks(); return; }
   const old = p.name; p.name = e.target.value;
   S.people.forEach(q => { q.not = q.not.map(n => low(n) === low(old) ? p.name.trim() : n); if(q.fix && low(q.fix) === low(old)) q.fix = p.name.trim(); });
   reset();
@@ -270,7 +270,7 @@ $("#add").addEventListener("click", () => {
   document.querySelector(`.p[data-id="${p.id}"] input`).focus();
 });
 const capIn = $("#capIn"); capIn.value = S.cap;
-capIn.addEventListener("input", () => { S.cap = capIn.value.replace(/[^0-9.]/g, ""); reset(); });
+capIn.addEventListener("input", () => { S.cap = capIn.value.replace(/[^0-9.]/g, ""); save(); renderLinks(); });
 
 function solve(ppl){
   const n = ppl.length, names = ppl.map(p => p.name.trim());
