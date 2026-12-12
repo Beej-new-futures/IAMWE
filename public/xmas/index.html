@@ -214,6 +214,8 @@ const SEED = [
   ["Naomi",["Andrew"]],["Andrew",["Naomi"]],["Fynn",["Andrew","Naomi"]],["Lila",["Andrew","Naomi"]]
 ];
 const KID_CAP = {fynn:"10", lila:"10", milah:"10", esmae:"10"};
+const KID_FIX = {esmae:"Fynn", fynn:"Esmae", milah:"Lila", lila:"Milah"};
+const fixFor = p => p.fix || KID_FIX[low(p.name)] || "";
 const capFor = p => p.cap || KID_CAP[low(p.name)] || S.cap;
 let S = null;
 try{ S = JSON.parse(localStorage.getItem("ss3") || "null"); }catch(e){}
@@ -225,7 +227,7 @@ function renderPeople(){
   const all = S.people.map(p => p.name.trim()).filter(Boolean);
   $("#people").innerHTML = S.people.map((p,i) => {
     const not = p.not.filter(n => all.some(a => low(a) === low(n)));
-    const fix = p.fix && all.some(a => low(a) === low(p.fix)) ? p.fix : "";
+    const fix = fixFor(p) && all.some(a => low(a) === low(fixFor(p))) ? fixFor(p) : "";
     const others = all.filter(n => low(n) !== low(p.name));
     const chips = openRow === p.id ? `<div class="chips"><span class="cl mono">Can't get</span>${others.map(n =>
       `<button class="chip" type="button" data-chip="${esc(n)}" aria-pressed="${not.some(x => low(x) === low(n))}">${esc(n)}</button>`).join("")}
@@ -278,7 +280,7 @@ function solve(ppl){
   const n = ppl.length, names = ppl.map(p => p.name.trim());
   const ok = (g,r) => g !== r && !ppl[g].not.some(x => low(x) === low(names[r]));
   const opts = ppl.map((p,g) => {
-    const f = p.fix ? names.findIndex(x => low(x) === low(p.fix)) : -1;
+    const f = fixFor(p) ? names.findIndex(x => low(x) === low(fixFor(p))) : -1;
     return f >= 0 && f !== g ? [f] : [...Array(n).keys()].filter(r => ok(g,r));
   });
   const order = [...Array(n).keys()].sort((a,b) => opts[a].length - opts[b].length || Math.random() - .5);
